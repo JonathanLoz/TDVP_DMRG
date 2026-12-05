@@ -20,9 +20,9 @@ H = -\sum_{l,\sigma}\bigl(c^\dagger_{l\sigma}c_{l+1,\sigma} + \text{h.c.}\bigr)
     + V\sum_l \bigl(n_l-1\bigr)\bigl(n_{l+1}-1\bigr).
 ```
 
-The particle–hole symmetric form shifts the energy relative to the usual $`U n_\uparrow n_\downarrow`$ convention; at half filling the $U$ term is shifted by $-U/4$ per site.
+Relative to the usual $`U n_\uparrow n_\downarrow`$ convention, the particle–hole symmetric $U$ term lowers the energy by $U/4$ per site at half filling.
 
-Polarization and current:
+The polarization and the current are
 
 ```math
 P = \sum_l \Bigl(l-\tfrac{L+1}{2}\Bigr) n_l, \qquad
@@ -46,9 +46,9 @@ Following Takayoshi and Giamarchi [1], with $|0\rangle$ the ground state of ener
 \qquad C_{PJ}(\tau) = 2\,\mathrm{Im}\,\langle 0| P\, e^{-i(H-E_0)\tau} J |0\rangle.
 ```
 
-Both give the same $\sigma(\omega)$. The $J$–$J$ form is the default. The $P$–$J$ form has no $1/\omega$ factor, so it behaves better at small $\omega$, but it costs one extra MPO contraction per step and gives the correlator only on $`[0, t_{\max}]`$ (no doubling). It is switched on with `PJ = 1`.
+The two forms give the same $\sigma(\omega)$, and the $J$–$J$ form is the default. The $P$–$J$ form, switched on with `PJ = 1`, has no $1/\omega$ factor and so behaves better at small $\omega$. It costs one extra MPO contraction per step, and its correlator is known only on $`[0, t_{\max}]`$ because it cannot be time-doubled.
 
-**Sum rule.** Integrating over frequency,
+Integrating over frequency gives the f-sum rule
 
 ```math
 \int_0^\infty \sigma(\omega)\, d\omega = -\frac{\pi \langle T\rangle}{2N},
@@ -58,25 +58,23 @@ with $\langle T\rangle$ the kinetic energy of $|0\rangle$, measured in the produ
 
 ## Time evolution
 
-**Initial state.** $`|\tilde\varphi(0)\rangle = \tilde J|0\rangle/\sqrt{C_0}`$, with $`C_0 = C_{JJ}(0) = \langle J^2\rangle`$.
-
-**Time doubling.** $H$, $\tilde J$ and $|0\rangle$ are real, so $`|\tilde\varphi(0)\rangle`$ is a real vector and $`e^{-i(H-E_0)\tau}`$ is a symmetric matrix. Splitting $\tau = 2t$,
+The evolution starts from $`|\tilde\varphi(0)\rangle = \tilde J|0\rangle/\sqrt{C_0}`$, with $`C_0 = C_{JJ}(0) = \langle J^2\rangle`$. Since $H$, $\tilde J$ and $|0\rangle$ are real, $`|\tilde\varphi(0)\rangle`$ is a real vector and $`e^{-i(H-E_0)\tau}`$ is a symmetric matrix. Splitting $\tau = 2t$ then gives
 
 ```math
 C_{JJ}(2t) = C_0 \sum_s \tilde\varphi_s(t)\,\tilde\varphi_s(t),
 \qquad |\tilde\varphi(t)\rangle = e^{-i(H-E_0)t}|\tilde\varphi(0)\rangle,
 ```
 
-a bilinear (not sesquilinear) contraction, computed as `inner(conj_mps(phi), phi)`. Evolving to $`t_{\max}`$ gives $`C_{JJ}`$ on $`[0, 2t_{\max}]`$: the same spectral resolution for half the evolution time, and the evolution time is what makes the bond dimension, and the cost, grow.
+a bilinear (not sesquilinear) contraction, computed as `inner(conj_mps(phi), phi)`. Evolving to $`t_{\max}`$ therefore gives $`C_{JJ}`$ on $`[0, 2t_{\max}]`$. A given spectral resolution then needs half the evolution time of a direct calculation, and it is the evolution time that makes the bond dimension, and with it the cost, grow.
 
-**Integrator.** TDVP [2, 3] with $H - E_0$ as the MPO, which removes the global phase.
+The state is evolved by TDVP [2, 3] with $H - E_0$ as the MPO, which removes the global phase.
 
 - Two-site TDVP while the bond dimension is below the cap $\chi$, so the MPS can grow; truncation set by `cutoff`.
 - One-site TDVP once $\chi$ is reached: fixed bond dimension, no truncation, cheaper by roughly a factor $d = 4$ per bond.
 - Local exponentials by Lanczos (`ishermitian=true`), stopping as soon as `tol = 1e-8` is met (`eager=true`), at most 15 Krylov vectors.
-- `normalize=false`: the norm is not forced, so $`\|\tilde\varphi(t)\|`$ is a check.
+- `normalize=false` leaves the norm free, so $`\|\tilde\varphi(t)\|`$ is a check.
 
-**Ground state.** DMRG in the sector $`(N, S_z)`$, started from a random MPS (link dimension 10) built on a Néel state at half filling, or on evenly spread electrons otherwise. Sweep schedule (`get_dmrg_results` in `src/analysis/hubbard_dmrg.jl`), at most 30 sweeps:
+The ground state is found by DMRG in the sector $`(N, S_z)`$, starting from a random MPS (link dimension 10) built on a Néel state at half filling, or on evenly spread electrons otherwise. The sweep schedule (`get_dmrg_results` in `src/analysis/hubbard_dmrg.jl`) has at most 30 sweeps:
 
 - sweeps 1–5: bond dimension 32, 64, 128, 256, 512, capped at $`\chi_{\rm gs}`$; noise $10^{-4}$;
 - next sweeps: noise $`10^{-5}\cdot 2^{-n}`$, down to $10^{-8}$;
@@ -90,11 +88,12 @@ julia -t 4 HDMRG_TDVP_production.jl L U V [N_total Sz dt tmax chi cutoff chi_gs 
 julia -t 4 HDMRG_TDVP_production.jl 64 4.0 0.0 64 0 0.05 20 400 1e-9 400
 julia -t 4 HDMRG_TDVP_production.jl 64 4.0 0.0 64 0 0.05 20 400 1e-9 400 0 0   # ground state only
 ```
-After the running start its possible to monitor the status of the run by using the log and the tag together with a tail call as follows 
+After the run starts, its status can be monitored with a `tail` call on the log, which is named by the tag:
 
 ```bash
 tail -f logs/L64_U4.0_V0.0_N64_Sz0_dt0.05_T20.0_chi400.log
 ```
+
 | argument | meaning | default |
 |---|---|---|
 | `L U V` | sites, on-site and nearest-neighbour interaction | required |
@@ -110,7 +109,7 @@ tail -f logs/L64_U4.0_V0.0_N64_Sz0_dt0.05_T20.0_chi400.log
 
 Threads go to block-sparse contractions (BLAS on one thread). The ground state is cached in `states/gs_<tag>.jld2` and the evolution is checkpointed every 100 steps; a killed run resumes from the last checkpoint, and both files are deleted at the end. A run whose data file already exists is skipped.
 
-**Output:** `data/tdvp_<tag>.jld2`, with `tag = L<L>_U<U>_V<V>_N<N>_Sz<Sz>_dt<dt>_T<tmax>_chi<chi>`, and the log `logs/<tag>.log`. Everything logged is also printed to the terminal.
+The run writes `data/tdvp_<tag>.jld2`, with `tag = L<L>_U<U>_V<V>_N<N>_Sz<Sz>_dt<dt>_T<tmax>_chi<chi>`, and the log `logs/<tag>.log`. Everything logged is also printed to the terminal.
 
 | key | content |
 |---|---|
@@ -152,10 +151,10 @@ julia HDMRG_TDVP_Analysis.jl data auto 10
 
 `datadir` holds the `tdvp_*.jld2` files (default `data`). `omegaplot` is only the upper $\omega$ of the plots; the spectrum is always computed up to $\omega = 10 + U + 4|V|$. `window` is `gauss` (default) or `lorentz`.
 
-**Window.** The correlator is known only up to $`\tau_{\max} = 2t_{\max}`$, so before the transform (trapezoid rule on the saved grid) it is multiplied by
+The correlator is known only up to $`\tau_{\max} = 2t_{\max}`$, so before the transform (trapezoid rule on the saved grid) it is multiplied by
 
 ```math
-W(\tau) = e^{-\eta^2\tau^2/2}\ \ (\texttt{gauss}) \qquad\text{or}\qquad W(\tau) = e^{-\eta\tau}\ \ (\texttt{lorentz}).
+W(\tau) = e^{-\eta^2\tau^2/2}\ \ (\texttt{gauss}) \qquad\text{or}\qquad W(\tau) = e^{-\eta\tau}\ \ (\texttt{lorentz}),
 ```
 
 so that
@@ -166,9 +165,9 @@ so that
 \sigma_{PJ}(\omega) = \frac{1}{N}\,\mathrm{Re}\int_0^{t_{\max}} d\tau\, e^{i\omega\tau}\, W(\tau)\, C_{PJ}(\tau),
 ```
 
-the second only if $`C_{PJ}`$ was measured. $\sigma(\omega)$ then comes out convolved with a Gaussian of standard deviation $\eta$ (or a Lorentzian of half-width $\eta$): $\eta$ is the frequency resolution.
+the second only if $`C_{PJ}`$ was measured. $\sigma(\omega)$ then comes out convolved with a Gaussian of standard deviation $\eta$ (or a Lorentzian of half-width $\eta$), and $\eta$ is the frequency resolution.
 
-**Choice of $\eta$.** `eta` is a number, used as given, or `auto` (default):
+The argument `eta` is a number, used as given, or `auto` (default):
 
 ```math
 \eta = \max\Bigl(\eta_{\rm close},\ \frac{2\pi v}{L}\Bigr), \qquad
@@ -176,12 +175,9 @@ the second only if $`C_{PJ}`$ was measured. $\sigma(\omega)$ then comes out conv
 \ \ \Bigl(\texttt{lorentz}:\ \frac{\ln 10^3}{\tau_{\max}}\Bigr), \qquad v = 2.
 ```
 
-1. $`\eta_{\rm close}`$: the window has fallen to $10^{-3}$ at $`\tau_{\max}`$. A smaller $\eta$ cuts the correlator off abruptly and $\sigma(\omega)$ rings.
-2. $2\pi v/L$: the level spacing of the finite chain, with $v = 2$ the largest charge velocity. A smaller $\eta$ resolves individual finite-size levels instead of the continuum.
+At $`\eta_{\rm close}`$ the window has fallen to $10^{-3}$ at $`\tau_{\max}`$; a smaller $\eta$ cuts the correlator off abruptly and $\sigma(\omega)$ rings. The second bound, $2\pi v/L$, is the level spacing of the finite chain, with $v = 2$ the largest charge velocity, and below it $\eta$ resolves individual finite-size levels instead of the continuum. Both bounds depend only on $`t_{\max}`$ and $L$, never on $\chi$. Runs of one system that differ only in $\chi$ therefore get the same $\eta$, and convergence in $\chi$ is judged at a fixed resolution rather than by raising $\eta$ until a low-$\chi$ run agrees with a higher one.
 
-Both depend only on $`t_{\max}`$ and $L$, never on $\chi$. Runs of one system that differ only in $\chi$ get the same $\eta$, so convergence in $\chi$ is judged at a fixed resolution; $\eta$ is never raised to make a low-$\chi$ run agree with a higher one.
-
-**Output** in `analysis/`, in the style of `figstyle.jl`:
+The script writes to `analysis/`, in the style of `figstyle.jl`:
 
 - `tdvp_<tag>.{pdf,svg,png}`: (a) $`C_{JJ}(\tau)/C_{JJ}(0)`$, real and imaginary parts; (b) $\sigma(\omega)$ with its peaks marked.
 - `sigma_U_L.._V.._N.._Sz..`: $\sigma(\omega)$ for the different $U$ at the same $`(L, V, N, S_z)`$, each $U$ at its largest $\chi$.
@@ -191,19 +187,21 @@ Both depend only on $`t_{\max}`$ and $L$, never on $\chi$. Runs of one system th
 
 ## Checks
 
-**Inside each production run** (log lines marked `[Verification]`):
+### In the production run
+
+Each run logs these checks on lines marked `[Verification]`:
 
 - the ground state has the requested quantum numbers (flux);
 - $`C_{PJ}(0) = -\langle T\rangle`$ when `PJ = 1`, which tests $P$ and $\tilde J$;
 - $`\vert C_{JJ}^{\rm doubled}(t_{\max}) - C_{JJ}^{\rm direct}(t_{\max})\vert / C_0`$, the direct one computed as $`\langle\tilde\varphi(0)|\tilde\varphi(t_{\max})\rangle`$. Without truncation the two agree exactly, so the difference measures the truncation error of the evolution;
 - $`\Vert\tilde\varphi(t_{\max})\Vert = 1`$ up to truncation.
 
-**In the analysis:**
+### In the analysis
 
-- *Sum rule* against the run's own $\langle T\rangle$.
-- *Dynamical DMRG.* Fig. 2 of [4] gives $\sigma(\omega)$ of the half-filled chain from dynamical DMRG at $L = 128$, $U = 3, 6, 12$, with a Lorentzian $\eta = 0.1$. Their $\sigma_1 = \mathrm{Im}\,\chi(\omega + i\eta)/\omega$ is our `lorentz` window. Their curves, extracted from the vector figure of the arXiv version, are in `reference/JGE2000_fig2_U*.csv`. Lorentzian widths add on $\omega\sigma$, so their curve is broadened by a further Lorentzian to the smallest $\eta$ at which our window closes, $`\max(0.1, \ln 10^3/\tau_{\max})`$, and compared with ours at that $\eta$ for $\omega \ge 0.5$. All $U$ are drawn in one panel, ours as lines and theirs as open circles. For each $U$ the run with the largest $L$, then $\chi$, is used.
-- *Ground-state energies.* Bethe ansatz, $U=4$, infinite chain: $e_0 = -0.57373$ per site in the $`U n_\uparrow n_\downarrow`$ convention, i.e. $-1.57373$ here, and $\langle T\rangle/L = -0.9747$. Open chains differ by boundary corrections of order $1/L$.
-- *Bond dimension.* Compare the $\chi$ runs of one system in the `sigma_chi_*` overlay at the same (`auto`) $\eta$. Signs of truncation: $`\vert C_{JJ}\vert/C_0`$ growing at late $\tau$, a large doubled-vs-direct difference, and features that move or split with $\chi$.
+- The sum rule is checked against the run's own $\langle T\rangle$.
+- Fig. 2 of [4] gives $\sigma(\omega)$ of the half-filled chain from dynamical DMRG at $L = 128$, $U = 3, 6, 12$, with a Lorentzian $\eta = 0.1$. Their $\sigma_1 = \mathrm{Im}\,\chi(\omega + i\eta)/\omega$ is our `lorentz` window. Their curves, extracted from the vector figure of the arXiv version, are in `reference/JGE2000_fig2_U*.csv`. Lorentzian widths add on $\omega\sigma$, so their curve is broadened by a further Lorentzian to the smallest $\eta$ at which our window closes, $`\max(0.1, \ln 10^3/\tau_{\max})`$, and compared with ours at that $\eta$ for $\omega \ge 0.5$. All $U$ are drawn in one panel, ours as lines and theirs as open circles. For each $U$ the run with the largest $L$, then $\chi$, is used.
+- Ground-state energies at $U = 4$ can be compared with the Bethe-ansatz solution of the infinite chain [5]. It gives $e_0 = -0.57373$ per site in the $`U n_\uparrow n_\downarrow`$ convention, which is $-1.57373$ here, and $\langle T\rangle/L = -0.9747$ by the Hellmann–Feynman theorem. Open chains differ by boundary corrections of order $1/L$.
+- Convergence in bond dimension is judged from the $\chi$ runs of one system in the `sigma_chi_*` overlay, at the same (`auto`) $\eta$. Truncation shows up as $`\vert C_{JJ}\vert/C_0`$ growing at late $\tau$, as a large doubled-vs-direct difference, or as features that move or split with $\chi$.
 
 ## References
 
@@ -211,3 +209,4 @@ Both depend only on $`t_{\max}`$ and $L$, never on $\chi$. Runs of one system th
 2. J. Haegeman, C. Lubich, I. Oseledets, B. Vandereycken, and F. Verstraete, Phys. Rev. B **94**, 165116 (2016).
 3. S. Paeckel *et al.*, Ann. Phys. **411**, 167998 (2019).
 4. E. Jeckelmann, F. Gebhard, and F. H. L. Essler, Phys. Rev. Lett. **85**, 3910 (2000).   (Useful Hubbard comparisons)
+5. E. H. Lieb and F. Y. Wu, Phys. Rev. Lett. **20**, 1445 (1968).
