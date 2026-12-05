@@ -7,7 +7,7 @@
 
 1. Optionally, `HDMRG_TDVP_production.jl` with `TDVP = 0` computes only the ground state, to converge it in `chi_gs` first ([Ground state only](#ground-state-only)).
 2. `HDMRG_TDVP_production.jl` computes the DMRG ground state $|0\rangle$, applies the current operator, evolves $J|0\rangle$ with TDVP and saves the current–current correlator to `data/tdvp_<tag>.jld2`.
-3. `HDMRG_TDVP_Analysis.jl` reads every `data/tdvp_*.jld2`, Fourier transforms the correlator with a window of width $\eta$ into $\sigma(\omega)$, runs the [checks](#checks) and writes figures and a summary table to `analysis/`.
+3. `HDMRG_TDVP_Analysis.jl` reads every `data/tdvp_*.jld2`, Fourier transforms the correlator with a window of width $\eta$ into $\sigma(\omega)$ and writes figures and a summary table to `analysis/`.
 
 
 ## Model and operators
@@ -182,26 +182,17 @@ The script writes to `analysis/`, in the style of `figstyle.jl`:
 - `tdvp_<tag>.{pdf,svg,png}`: (a) $`C_{JJ}(\tau)/C_{JJ}(0)`$, real and imaginary parts; (b) $\sigma(\omega)$ with its peaks marked.
 - `sigma_U_L.._V.._N.._Sz..`: $\sigma(\omega)$ for the different $U$ at the same $`(L, V, N, S_z)`$, each $U$ at its largest $\chi$.
 - `sigma_chi_L.._U.._V.._N.._Sz..`: $\sigma(\omega)$ for the different $\chi$ of one system, for convergence.
-- `sigma_JGE2000`: comparison with Fig. 2 of [4] for $U = 3, 6, 12$ (see [Checks](#checks)).
+- `sigma_JGE2000`: comparison with Fig. 2 of [4], the dynamical DMRG calculation at $L = 128$, for $U = 3, 6, 12$.
 - `tdvp_summary.csv`: parameters, $\eta$, $E_0$, $\langle T\rangle$, $C_0$, sum rules and target, final $\chi$, the correlator time at which $\chi$ was reached, peak positions (local maxima above 2% of the maximum).
 
 ## Checks
 
-### In the production run
-
-Each run logs these checks on lines marked `[Verification]`:
+Each production run logs these checks on lines marked `[Verification]`:
 
 - the ground state has the requested quantum numbers (flux);
 - $`C_{PJ}(0) = -\langle T\rangle`$ when `PJ = 1`, which tests $P$ and $\tilde J$;
 - $`\vert C_{JJ}^{\rm doubled}(t_{\max}) - C_{JJ}^{\rm direct}(t_{\max})\vert / C_0`$, the direct one computed as $`\langle\tilde\varphi(0)|\tilde\varphi(t_{\max})\rangle`$. Without truncation the two agree exactly, so the difference measures the truncation error of the evolution;
 - $`\Vert\tilde\varphi(t_{\max})\Vert = 1`$ up to truncation.
-
-### In the analysis
-
-- The sum rule is checked against the run's own $\langle T\rangle$.
-- Fig. 2 of [4] gives $\sigma(\omega)$ of the half-filled chain from dynamical DMRG at $L = 128$, $U = 3, 6, 12$, with a Lorentzian $\eta = 0.1$. Their $\sigma_1 = \mathrm{Im}\,\chi(\omega + i\eta)/\omega$ is our `lorentz` window. Their curves, extracted from the vector figure of the arXiv version, are in `reference/JGE2000_fig2_U*.csv`. Lorentzian widths add on $\omega\sigma$, so their curve is broadened by a further Lorentzian to the smallest $\eta$ at which our window closes, $`\max(0.1, \ln 10^3/\tau_{\max})`$, and compared with ours at that $\eta$ for $\omega \ge 0.5$. All $U$ are drawn in one panel, ours as lines and theirs as open circles. For each $U$ the run with the largest $L$, then $\chi$, is used.
-- Ground-state energies at $U = 4$ can be compared with the Bethe-ansatz solution of the infinite chain [5]. It gives $e_0 = -0.57373$ per site in the $`U n_\uparrow n_\downarrow`$ convention, which is $-1.57373$ here, and $\langle T\rangle/L = -0.9747$ by the Hellmann–Feynman theorem. Open chains differ by boundary corrections of order $1/L$.
-- Convergence in bond dimension is judged from the $\chi$ runs of one system in the `sigma_chi_*` overlay, at the same (`auto`) $\eta$. Truncation shows up as $`\vert C_{JJ}\vert/C_0`$ growing at late $\tau$, as a large doubled-vs-direct difference, or as features that move or split with $\chi$.
 
 ## References
 
@@ -209,4 +200,3 @@ Each run logs these checks on lines marked `[Verification]`:
 2. J. Haegeman, C. Lubich, I. Oseledets, B. Vandereycken, and F. Verstraete, Phys. Rev. B **94**, 165116 (2016).
 3. S. Paeckel *et al.*, Ann. Phys. **411**, 167998 (2019).
 4. E. Jeckelmann, F. Gebhard, and F. H. L. Essler, Phys. Rev. Lett. **85**, 3910 (2000).   (Useful Hubbard comparisons)
-5. E. H. Lieb and F. Y. Wu, Phys. Rev. Lett. **20**, 1445 (1968).
